@@ -313,7 +313,7 @@ body.sticky-bottom-footer {
 // Publication author links keep their own dashed underline.
 .about-hero__intro a,
 .about-hero__copy .desc a,
-.about-news-card__text a,
+.home-news__headline a,
 .home-research-card__papers a,
 .news-list__content a,
 .talk-card__title a,
@@ -981,11 +981,8 @@ html[data-theme="dark"] {
   }
 }
 
-.about-news-card {
-  --about-news-visible-count: 1;
-}
-
-.home-research-card {
+.home-research-card,
+.home-news {
   position: relative;
   overflow: hidden;
   border: 1px solid color-mix(in srgb, #ffffff 50%, var(--global-divider-color));
@@ -1055,94 +1052,326 @@ html[data-theme="dark"] {
   }
 }
 
-.about-news-card__viewport {
-  position: relative;
-  // Pre-script estimate; the carousel then sets the active slide's height
-  height: 9rem;
-  overflow: visible;
-  transition: height 220ms ease;
-}
+// Latest updates: one event in focus on the right, with a vertical timeline
+// of dates on the left as its index. home-news.js drives the selection; the
+// progress bar's animation is the roll timer.
+.home-news {
+  --home-news-row: 2.1rem;
+  --home-news-date-width: 3.7rem;
+  --home-news-rail-width: 1.9rem;
+  --home-news-rail-color: color-mix(in srgb, var(--global-theme-color) 30%, var(--global-divider-color));
+  --home-news-ease: cubic-bezier(0.22, 1, 0.36, 1);
 
-.about-news-card__list {
-  position: relative;
-  display: flex;
-  gap: 1rem;
-  padding: 0;
-  margin: 0;
-  list-style: none;
-}
-
-// Same format as the compact publication cards, tinted by news type
-.about-news-card__item {
-  --news-accent: var(--news-icon-bg, var(--global-theme-color));
-
-  position: absolute;
-  inset: 0 auto auto 0;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
-  gap: 0.55rem 0.6rem;
-  align-items: center;
-  align-content: start;
-  box-sizing: border-box;
-  // Inactive cards keep a column's width: the carousel measures them to give
-  // every card one height, so rolling the news never moves the papers below
-  width: calc((100% - 2rem) / 3);
-  padding: 0.85rem;
-  border: 1px solid color-mix(in srgb, #ffffff 42%, color-mix(in srgb, var(--news-accent) 24%, var(--global-divider-color)));
-  border-radius: 18px;
-  corner-shape: v.$corner-shape;
-  background:
-    linear-gradient(135deg, color-mix(in srgb, var(--news-accent) 10%, transparent), color-mix(in srgb, var(--news-accent) 4%, transparent)),
-    linear-gradient(145deg, color-mix(in srgb, #ffffff 72%, transparent), color-mix(in srgb, var(--global-card-bg-color) 56%, transparent));
-  box-shadow:
-    0 16px 42px rgba(39, 48, 74, 0.09),
-    inset 0 1px 0 color-mix(in srgb, #ffffff 62%, transparent);
-  pointer-events: none;
-  visibility: hidden;
-  opacity: 0;
-  transform: translateY(0.35rem);
-  // Outgoing cards leave the row as soon as they deactivate, so fading them
-  // would flash a stack at the left edge; only the incoming cards fade
-  transition: none;
+  gap: 1.5rem;
+  padding: 1.1rem 1.5rem 1.2rem 1.1rem;
+}
 
-  &.is-active {
-    position: relative;
-    flex: 1 1 0;
-    width: auto;
-    min-width: 0;
-    pointer-events: auto;
-    visibility: visible;
-    opacity: 1;
-    transform: translateY(0);
-    transition:
-      opacity 200ms ease,
-      transform 200ms ease;
+.home-news__index {
+  position: relative;
+  align-self: center;
+
+  // One rail from the first row's center to the last row's
+  &::before {
+    position: absolute;
+    top: calc(var(--home-news-row) / 2);
+    bottom: calc(var(--home-news-row) / 2);
+    left: calc(var(--home-news-date-width) + 0.6rem + var(--home-news-rail-width) / 2 - 1px);
+    width: 2px;
+    background: var(--home-news-rail-color);
+    content: "";
   }
 }
 
-.about-news-card__date {
-  grid-column: 2;
-  grid-row: 1;
-  padding-top: 0;
-  color: var(--global-text-color-light);
-  font-size: 0.8rem;
-  font-weight: 700;
-  line-height: 1.25;
-  text-transform: uppercase;
-  white-space: nowrap;
+// Soft highlight behind the dates in focus; slides along with the window.
+// It holds the roll timer (see .home-news__progress-bar).
+.home-news__window {
+  position: absolute;
+  overflow: hidden;
+  top: 0;
+  left: -0.45rem;
+  width: calc(var(--home-news-date-width) + 0.6rem + var(--home-news-rail-width) + 0.9rem);
+  height: 0;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--global-theme-color) 9%, transparent);
+  pointer-events: none;
+  transition:
+    top 750ms var(--home-news-ease),
+    height 750ms var(--home-news-ease);
+
+  .home-news.is-rewinding & {
+    transition-duration: 1100ms;
+  }
 }
 
-.about-news-card__icon {
-  grid-column: 1;
-  grid-row: 1;
+.home-news__year,
+.home-news__tab {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--home-news-date-width) var(--home-news-rail-width);
+  column-gap: 0.6rem;
+  align-items: center;
+  height: var(--home-news-row);
+}
+
+.home-news__year-label {
+  color: var(--global-theme-color);
+  font-size: 0.92rem;
+  font-weight: 700;
+  text-align: right;
+}
+
+.home-news__year-dot {
+  justify-self: center;
+  width: 0.65rem;
+  height: 0.65rem;
+  border: 2px solid var(--global-theme-color);
+  border-radius: 999px;
+  background: var(--global-bg-color);
+}
+
+.home-news__tab {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+
+  &:focus-visible {
+    border-radius: 8px;
+    outline: 2px solid var(--global-theme-color);
+    outline-offset: 1px;
+  }
+}
+
+.home-news__tab-date {
+  color: var(--global-text-color-light);
+  font-size: 0.76rem;
+  font-weight: 700;
+  line-height: 1;
+  text-align: right;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transition: color 600ms var(--home-news-ease);
+}
+
+// Inactive events are small colored dots; the event in focus grows into
+// its icon
+.home-news__tab-dot {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 1.8rem;
-  height: 1.8rem;
+  justify-self: center;
+  width: 0.6rem;
+  height: 0.6rem;
+  overflow: hidden;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--global-theme-color) 12%, transparent);
-  font-size: 0.85rem;
+  font-size: 0;
+  box-shadow: none;
+  transition:
+    width 600ms var(--home-news-ease),
+    height 600ms var(--home-news-ease),
+    font-size 600ms var(--home-news-ease),
+    box-shadow 600ms var(--home-news-ease);
+}
+
+// A date and its event light up together while either is hovered
+.home-news__tab.is-hovered .home-news__tab-date {
+  color: var(--global-theme-color);
+}
+
+.home-news__tab.is-hovered:not(.is-active) .home-news__tab-dot {
+  width: 0.85rem;
+  height: 0.85rem;
+}
+
+.home-news__tab.is-hovered .home-news__tab-dot {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--news-icon-bg) 22%, transparent);
+}
+
+.home-news__tab.is-active {
+  .home-news__tab-date {
+    color: var(--global-text-color);
+  }
+
+  .home-news__tab-dot {
+    width: 1.75rem;
+    height: 1.75rem;
+    font-size: 0.8rem;
+    box-shadow: 0 6px 14px color-mix(in srgb, var(--news-icon-bg) 28%, transparent);
+  }
+}
+
+.home-news__stage {
+  display: grid;
+  align-content: center;
+  row-gap: 1.1rem;
+  min-width: 0;
+  padding-left: 1.5rem;
+  border-left: 1px solid color-mix(in srgb, var(--global-text-color) 8%, transparent);
+}
+
+// The events in focus: a window onto the list. home-news.js gives every
+// panel the tallest panel's height, sizes the window to fit two, and slides
+// the track up one panel per step while the panels crossing the edges fade.
+.home-news__viewport {
+  // Clip the panels leaving the window, with a bleed of padding (cancelled by
+  // negative margins) so the badges' glow and hover growth aren't cut.
+  // Less than the track's row gap, so neighbouring panels stay out of view.
+  --home-news-bleed-y: 0.75rem;
+  --home-news-bleed-x: 1.25rem;
+
+  overflow: hidden;
+  padding: var(--home-news-bleed-y) var(--home-news-bleed-x);
+  margin: calc(-1 * var(--home-news-bleed-y)) calc(-1 * var(--home-news-bleed-x));
+}
+
+.home-news__track {
+  display: grid;
+  row-gap: 1.25rem;
+}
+
+.home-news.is-enhanced .home-news__track {
+  transition: transform 750ms var(--home-news-ease);
+}
+
+.home-news.is-enhanced.is-rewinding .home-news__track {
+  transition-duration: 1100ms;
+}
+
+.home-news__panel {
+  --news-accent: var(--news-icon-bg, var(--global-theme-color));
+
+  min-width: 0;
+}
+
+.home-news.is-enhanced .home-news__panel {
+  opacity: 0;
+  transition: opacity 600ms var(--home-news-ease);
+
+  &.is-active {
+    opacity: 1;
+  }
+}
+
+.home-news__kicker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.6rem;
+  align-items: center;
+}
+
+.home-news__panel.is-hovered .home-news__badge {
+  transform: scale(1.08);
+}
+
+.home-news__badge {
+  transition: transform 300ms var(--home-news-ease);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 999px;
+  font-size: 0.88rem;
+}
+
+.home-news__type {
+  color: color-mix(in srgb, var(--news-accent) 70%, var(--global-text-color));
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.home-news__date {
+  color: var(--global-text-color-light);
+  font-size: 0.88rem;
+
+  &::before {
+    margin-right: 0.6rem;
+    content: "·";
+  }
+}
+
+.home-news__headline {
+  margin: 0.55rem 0 0;
+  font-size: 1.12rem;
+  font-weight: 500;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+// Invisible roll timer: home-news.js advances when its animation ends, and
+// pausing the animation (hover, focus, off-screen) pauses the roll
+.home-news__progress-bar {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+  transform: scaleY(0);
+  transform-origin: top;
+}
+
+.home-news.is-rolling {
+  .home-news__progress-bar {
+    animation: home-news-progress-down var(--home-news-interval, 6000ms) linear forwards;
+  }
+
+  &:hover .home-news__progress-bar,
+  &.is-paused .home-news__progress-bar {
+    animation-play-state: paused;
+  }
+}
+
+@keyframes home-news-progress-down {
+  to {
+    transform: scaleY(1);
+  }
+}
+
+@keyframes home-news-progress {
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.home-news__empty {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--global-text-color-light);
+}
+
+@media (max-width: 575.98px) {
+  .home-news {
+    --home-news-date-width: 3.1rem;
+    --home-news-rail-width: 1.8rem;
+
+    gap: 0.9rem;
+    padding: 0.9rem 1rem 1rem 0.6rem;
+  }
+
+  .home-news__stage {
+    padding-left: 0.9rem;
+  }
+
+  .home-news__headline {
+    margin-top: 0.45rem;
+    font-size: 1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-news.is-enhanced .home-news__track,
+  .home-news.is-enhanced .home-news__panel,
+  .home-news__window,
+  .home-news__badge,
+  .home-news__tab-date,
+  .home-news__tab-dot {
+    transition: none;
+  }
 }
 
 .news-icon {
@@ -1161,71 +1390,34 @@ html[data-theme="dark"] {
 }
 
 .news-icon--life,
-.about-news-card__item--life {
+.home-news__panel--life {
   --news-icon-bg: #2f9e44;
 }
 
 .news-icon--talk,
-.about-news-card__item--talk {
+.home-news__panel--talk {
   --news-icon-bg: #2563eb;
 }
 
 .news-icon--publication,
-.about-news-card__item--publication {
+.home-news__panel--publication {
   --news-icon-bg: #9a5b2f;
 }
 
 .news-icon--award,
-.about-news-card__item--award {
+.home-news__panel--award {
   --news-icon-bg: #ffd84d;
   --news-icon-color: #3f2f00;
 }
 
 .news-icon--people,
-.about-news-card__item--people {
+.home-news__panel--people {
   --news-icon-bg: #0f766e;
 }
 
 .news-icon--alert,
-.about-news-card__item--alert {
+.home-news__panel--alert {
   --news-icon-bg: #dc2626;
-}
-
-.about-news-card__text {
-  grid-column: 1 / -1;
-  grid-row: 2;
-  min-width: 0;
-  font-size: 0.96rem;
-  line-height: 1.42;
-
-  p {
-    margin: 0;
-  }
-}
-
-@media (max-width: 767.98px) {
-  .about-news-card__viewport {
-    height: calc(7.4rem * var(--about-news-visible-count));
-  }
-
-  .about-news-card__list {
-    flex-direction: column;
-  }
-
-  .about-news-card__item {
-    width: 100%;
-
-    &.is-active {
-      flex: 0 0 auto;
-      width: 100%;
-    }
-  }
-}
-
-.about-news-card__empty {
-  margin: 0;
-  padding: 0.85rem;
-  color: var(--global-text-color-light);
 }
 
 .news-list {
@@ -1347,58 +1539,59 @@ html[data-theme="dark"] {
   margin-top: 0;
 }
 
+// A window onto the selected papers: selected-publications-slider.js slides
+// the track one card per step (sideways; upward on phones). Cards outside the
+// window stay opaque and are clipped at its edges, so a jump across several
+// papers shows them sliding past instead of an empty box.
+.about-selected-publications {
+  --pub-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 .about-selected-publications__viewport {
+  // The window bleeds past the cards (padding, offset by negative margins)
+  // so their borders and shadows are never clipped; a mask fades the side
+  // bleed, which is exactly one gap wide, so the neighbors stay hidden
+  --pub-bleed-x: 1rem;
+  --pub-bleed-top: 1rem;
+  --pub-bleed-bottom: 3.5rem;
+
   position: relative;
-  overflow: visible;
-  transition: height 220ms ease;
+  padding: var(--pub-bleed-top) var(--pub-bleed-x) var(--pub-bleed-bottom);
+  margin: calc(-1 * var(--pub-bleed-top)) calc(-1 * var(--pub-bleed-x)) calc(-1 * var(--pub-bleed-bottom));
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--pub-bleed-x), #000 calc(100% - var(--pub-bleed-x)), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 var(--pub-bleed-x), #000 calc(100% - var(--pub-bleed-x)), transparent);
 }
 
 .publications.about-selected-publications__list {
   margin-top: 0;
 
   ol.bibliography {
-    // A slide's cards share a row and split it evenly, so a two-card slide
-    // leaves no empty column
-    position: relative;
     display: flex;
     gap: 1rem;
     padding: 0;
     margin: 0;
 
     > li {
-      position: absolute;
-      inset: 0 auto auto 0;
-      width: 100%;
-      margin-bottom: 0;
-      pointer-events: none;
-      // `opacity: 0` still paints. Every slide carries its own
-      // backdrop-filtered, gradient-filled card, so the inactive ones stayed
-      // stacked over the visible slide and were re-rasterized on any nearby
-      // repaint. `visibility` drops them from the paint tree while keeping
-      // their layout, which `setHeight()` still measures.
-      visibility: hidden;
-      opacity: 0;
-      transform: translateY(0.35rem);
-      // Outgoing cards leave the row as soon as they deactivate, so fading them
-      // would flash a full-width stack; only the incoming cards fade
-      transition: none;
-    }
-
-    > li.is-active {
-      position: relative;
       display: flex;
-      flex: 1 1 0;
-      width: auto;
+      // Cards in one flex row stretch to the tallest, so the box keeps one
+      // height whichever papers are in view
+      flex: 0 0 calc((100% - (var(--pub-visible) - 1) * 1rem) / var(--pub-visible));
       min-width: 0;
-      pointer-events: auto;
-      visibility: visible;
-      opacity: 1;
-      transform: translateY(0);
-      transition:
-        opacity 200ms ease,
-        transform 200ms ease;
+      margin-bottom: 0;
     }
+  }
+}
 
+.about-selected-publications.is-enhanced .publications.about-selected-publications__list ol.bibliography {
+  transition: transform 750ms var(--pub-ease);
+}
+
+.about-selected-publications.is-enhanced.is-rewinding .publications.about-selected-publications__list ol.bibliography {
+  transition-duration: 1100ms;
+}
+
+.publications.about-selected-publications__list {
+  ol.bibliography {
     /* Two fixes for the slide fade: backdrop-filter can't composite while
        the slide's opacity animates (the glass popped in after the fade),
        and a translucent tint at 18% strength stays invisible for most of
@@ -1519,17 +1712,23 @@ html[data-theme="dark"] .publications.about-selected-publications__list ol.bibli
   color: #ffd84d;
 }
 
-// Phones stack each slide's cards and drop the thumbnails, which would
-// otherwise double the card's height
+// Phones stack the cards (two in view, sliding upward) and drop the
+// thumbnails, which would otherwise double the card's height
 @media (max-width: 767.98px) {
+  // Stacked cards slide upward: fade the bleed above and below instead,
+  // one gap tall so the next card stays hidden
+  .about-selected-publications__viewport {
+    --pub-bleed-top: 1rem;
+    --pub-bleed-bottom: 1rem;
+
+    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 var(--pub-bleed-top), #000 calc(100% - var(--pub-bleed-bottom)), transparent);
+    mask-image: linear-gradient(to bottom, transparent, #000 var(--pub-bleed-top), #000 calc(100% - var(--pub-bleed-bottom)), transparent);
+  }
+
   .publications.about-selected-publications__list ol.bibliography {
     flex-direction: column;
 
     > li {
-      width: 100%;
-    }
-
-    > li.is-active {
       flex: 0 0 auto;
       width: 100%;
     }
@@ -1541,21 +1740,63 @@ html[data-theme="dark"] .publications.about-selected-publications__list ol.bibli
 }
 
 .about-selected-publications__dots {
+  position: relative;
   display: flex;
-  gap: 0.5rem;
+  gap: 0.55rem;
   align-items: center;
   justify-content: center;
-  /* Tall touch band: the whole row is clickable (nearest dot wins), with
-     margins compensating the padding so the dots stay visually in place.
-     Positioned so the band paints above the absolutely-positioned slides. */
-  position: relative;
-  z-index: 1;
-  margin: 0.1rem 0 -0.8rem;
-  padding: 0.8rem 1rem;
-  cursor: pointer;
+  width: max-content;
+  max-width: 100%;
+  margin: 1rem auto 0;
+  padding: 0.35rem 0;
+}
+
+// Tinted pill behind the dots in view; it holds the roll timer
+.about-selected-publications__window {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 0;
+  height: 1.25rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--global-theme-color) 12%, transparent);
+  box-shadow: 0 0 0 0.35rem color-mix(in srgb, var(--global-theme-color) 12%, transparent);
+  pointer-events: none;
+  transform: translateY(-50%);
+  transition:
+    left 750ms var(--pub-ease),
+    width 750ms var(--pub-ease);
+
+  .about-selected-publications.is-rewinding & {
+    transition-duration: 1100ms;
+  }
+}
+
+// Invisible roll timer: the slider advances when its animation ends, and
+// pausing the animation (hover, focus, off-screen) pauses the roll
+.about-selected-publications__progress {
+  display: block;
+  width: 100%;
+  height: 100%;
+  visibility: hidden;
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+.about-selected-publications.is-rolling {
+  .about-selected-publications__progress {
+    animation: home-news-progress var(--pub-interval, 6000ms) linear forwards;
+  }
+
+  &:hover .about-selected-publications__progress,
+  &.is-paused .about-selected-publications__progress {
+    animation-play-state: paused;
+  }
 }
 
 .about-selected-publications__dot {
+  position: relative;
   width: 0.62rem;
   height: 0.62rem;
   padding: 0;
@@ -1564,26 +1805,37 @@ html[data-theme="dark"] .publications.about-selected-publications__list ol.bibli
   background: color-mix(in srgb, var(--global-text-color-light) 38%, transparent);
   cursor: pointer;
   transition:
-    background 180ms ease,
-    transform 180ms ease,
-    width 180ms ease;
+    background 600ms var(--pub-ease),
+    box-shadow 300ms var(--pub-ease),
+    transform 300ms var(--pub-ease);
+
+  // Bigger hit area than the dot itself
+  &::before {
+    position: absolute;
+    inset: -0.45rem -0.3rem;
+    content: "";
+  }
 
   &.is-active {
-    width: 1.55rem;
     background: var(--global-theme-color);
   }
 
-  &:hover,
-  &:focus-visible {
+  &.is-hovered {
     background: var(--global-theme-color);
-    outline: none;
-    transform: translateY(-1px);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--global-theme-color) 25%, transparent);
+    transform: scale(1.2);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--global-theme-color);
+    outline-offset: 3px;
   }
 }
 
 html[data-theme="dark"] {
   .home-news-section .news .table-responsive,
-  .home-research-card {
+  .home-research-card,
+  .home-news {
     border-color: color-mix(in srgb, #ffffff 13%, var(--global-divider-color));
     background:
       linear-gradient(145deg, rgba(48, 54, 66, 0.68), rgba(23, 26, 34, 0.44)),
@@ -1603,20 +1855,6 @@ html[data-theme="dark"] {
       inset 0 1px 0 color-mix(in srgb, #ffffff 12%, transparent);
   }
 
-  .about-news-card__item {
-    border-color: color-mix(in srgb, var(--news-accent) 24%, color-mix(in srgb, #ffffff 12%, var(--global-divider-color)));
-    background:
-      linear-gradient(135deg, color-mix(in srgb, var(--news-accent) 14%, transparent), color-mix(in srgb, var(--news-accent) 6%, transparent)),
-      linear-gradient(145deg, rgba(48, 54, 66, 0.7), rgba(23, 26, 34, 0.44));
-    box-shadow:
-      0 18px 45px rgba(0, 0, 0, 0.24),
-      inset 0 1px 0 color-mix(in srgb, #ffffff 12%, transparent);
-  }
-
-  .about-news-card__icon {
-    background: color-mix(in srgb, var(--global-theme-color) 18%, transparent);
-  }
-
   .news-icon {
     background: linear-gradient(135deg, color-mix(in srgb, #ffffff 16%, transparent), transparent 58%), var(--news-icon-bg);
   }
@@ -1625,8 +1863,7 @@ html[data-theme="dark"] {
     background: color-mix(in srgb, var(--global-text-color-light) 48%, transparent);
 
     &.is-active,
-    &:hover,
-    &:focus-visible {
+    &.is-hovered {
       background: var(--global-theme-color);
     }
   }
@@ -1676,13 +1913,10 @@ html[data-theme="dark"] {
     opacity: 1;
   }
 
-  .about-news-card__item,
-  .about-selected-publications__list ol.bibliography > li {
+  .about-selected-publications.is-enhanced .publications.about-selected-publications__list ol.bibliography,
+  .about-selected-publications__window,
+  .about-selected-publications__dot {
     transition: none;
-  }
-
-  .about-news-card__item {
-    transform: none;
   }
 }
 

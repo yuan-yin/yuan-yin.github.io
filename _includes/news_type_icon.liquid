@@ -1,0 +1,14 @@
+{% case include.type %}
+  {% when 'life' %}
+    <i class="fa-solid fa-seedling"></i>
+  {% when 'talk' %}
+    <i class="fa-solid fa-chalkboard-user"></i>
+  {% when 'publication' %}
+    <i class="fa-solid fa-book"></i>
+  {% when 'award' %}
+    <i class="fa-solid fa-award"></i>
+  {% when 'people' %}
+    <i class="fa-solid fa-user-plus"></i>
+  {% when 'alert' %}
+    <i class="fa-solid fa-bell"></i>
+{% endcase %}

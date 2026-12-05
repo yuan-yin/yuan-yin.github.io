@@ -1,18 +1,22 @@
+{% assign visible = include.visible | default: 1 %}
+{% assign visible_narrow = include.visible_narrow | default: visible %}
 <div
   class="about-selected-publications"
-  data-home-carousel
-  data-carousel-items="ol.bibliography > li"
-  data-carousel-item-class="about-selected-publications__item"
-  data-carousel-interval="{{ include.roll_interval | default: 5200 }}"
-  data-carousel-per-page="{{ include.visible | default: 1 }}"
-  data-carousel-per-page-narrow="{{ include.visible_narrow | default: include.visible | default: 1 }}"
-  data-carousel-uniform-height="false"
+  data-pub-slider
+  data-visible="{{ visible }}"
+  data-visible-narrow="{{ visible_narrow }}"
+  style="--pub-visible: {{ visible }}; --pub-visible-narrow: {{ visible_narrow }}; --pub-interval: {{ include.roll_interval | default: 6000 }}ms"
 >
-  <div class="about-selected-publications__viewport" data-carousel-viewport>
+  <div class="about-selected-publications__viewport">
     <div class="publications about-selected-publications__list">
       {% bibliography --group_by none --query @*[selected=true]* --template bib_compact %}
     </div>
   </div>
-  <div class="about-selected-publications__dots" aria-label="Selected publication controls" data-carousel-dots></div>
+  <!-- One dot per paper; the pill marks the papers in view and holds the invisible roll timer -->
+  <div class="about-selected-publications__dots" aria-label="Selected publications" hidden>
+    <span class="about-selected-publications__window" aria-hidden="true">
+      <span class="about-selected-publications__progress"></span>
+    </span>
+  </div>
 </div>
-<script defer src="{{ '/assets/js/selected-publications-carousel.js' | relative_url | bust_file_cache }}"></script>
+<script defer src="{{ '/assets/js/selected-publications-slider.js' | relative_url | bust_file_cache }}"></script>

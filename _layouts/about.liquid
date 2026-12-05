@@ -105,7 +105,7 @@ layout: default
           </div>
           <a class="home-news-section__archive" href="{{ '/news/' | relative_url }}">View all news</a>
         </div>
-        {% include about_news.liquid limit=page.announcements.limit visible=page.announcements.visible roll_step=page.announcements.roll_step roll_interval=page.announcements.roll_interval %}
+        {% include about_news.liquid limit=page.announcements.limit visible=page.announcements.visible roll_interval=page.announcements.roll_interval %}
       </section>
     {% endif %}
 

@@ -1,58 +1,93 @@
 {% if site.news != blank %}
-  {% assign news = site.news | reverse %}
   {% assign news_limit = include.limit | default: page.announcements.limit | default: 6 %}
-  {% assign roll_interval = include.roll_interval | default: page.announcements.roll_interval | default: 4200 %}
-  {% assign visible = include.visible | default: page.announcements.visible | default: 1 %}
-  <div
-    class="about-news-card"
-    style="--about-news-visible-count: {{ visible }}"
-    data-home-carousel
-    data-carousel-items=".about-news-card__item"
-    data-carousel-interval="{{ roll_interval }}"
-    data-carousel-per-page="{{ visible }}"
-  >
-    <div
-      class="about-news-card__viewport"
-      aria-label="Latest news"
-      data-carousel-viewport
-    >
-      <ol class="about-news-card__list">
-        {% for item in news limit: news_limit %}
-          {% assign news_type = item.type | default: 'default' %}
-          <li class="about-news-card__item about-news-card__item--{{ news_type }}">
-            <time class="about-news-card__date" datetime="{{ item.date | date_to_xmlschema }}">{{ item.date | date: '%b %e, %Y' }}</time>
-            <span class="about-news-card__icon news-icon news-icon--{{ news_type }}" aria-hidden="true">
-              {% case item.type %}
-                {% when 'life' %}
-                  <i class="fa-solid fa-seedling"></i>
-                {% when 'talk' %}
-                  <i class="fa-solid fa-chalkboard-user"></i>
-                {% when 'publication' %}
-                  <i class="fa-solid fa-book"></i>
-                {% when 'award' %}
-                  <i class="fa-solid fa-award"></i>
-                {% when 'people' %}
-                  <i class="fa-solid fa-user-plus"></i>
-                {% when 'alert' %}
-                  <i class="fa-solid fa-bell"></i>
-              {% endcase %}
-            </span>
-            <span class="about-news-card__text">
-              {% if item.inline %}
-                {{ item.content | remove: '<p>' | remove: '</p>' | emojify }}
-              {% else %}
-                <a class="news-title" href="{{ item.url | relative_url }}">{{ item.title }}</a>
-              {% endif %}
-            </span>
-          </li>
-        {% endfor %}
-      </ol>
+  {% assign roll_interval = include.roll_interval | default: page.announcements.roll_interval | default: 7000 %}
+  {% assign per_page = include.visible | default: page.announcements.visible | default: 2 %}
+  {% assign news = site.news | reverse | slice: 0, news_limit %}
+  {% assign previous_year = '' %}
+  <div class="home-news" data-home-news data-per-page="{{ per_page }}" style="--home-news-interval: {{ roll_interval }}ms">
+    <!-- Vertical timeline of dates: the index of the carousel -->
+    <div class="home-news__index" aria-label="Latest news by date">
+      <!-- Highlights the dates in view; holds the invisible roll timer -->
+      <span class="home-news__window" aria-hidden="true">
+        <span class="home-news__progress-bar"></span>
+      </span>
+      {% for item in news %}
+        {% assign news_type = item.type | default: 'default' %}
+        {% assign item_year = item.date | date: '%Y' %}
+        {% if item_year != previous_year %}
+          <div class="home-news__year" aria-hidden="true">
+            <span class="home-news__year-label">{{ item_year }}</span>
+            <span class="home-news__year-dot"></span>
+          </div>
+          {% assign previous_year = item_year %}
+        {% endif %}
+        <button
+          type="button"
+          class="home-news__tab{% if forloop.index <= per_page %} is-active{% endif %}"
+          aria-controls="home-news-panel-{{ forloop.index }}"
+          aria-label="Show news from {{ item.date | date: '%B %e, %Y' }}"
+          {% if forloop.index <= per_page %}
+            aria-current="true"
+          {% endif %}
+        >
+          <time class="home-news__tab-date" datetime="{{ item.date | date_to_xmlschema }}">{{ item.date | date: '%b %e' }}</time>
+          <span class="home-news__tab-dot news-icon news-icon--{{ news_type }}" aria-hidden="true">
+            {% include news_type_icon.liquid type=item.type %}
+          </span>
+        </button>
+      {% endfor %}
     </div>
-    <div class="about-selected-publications__dots" aria-label="Latest news controls" data-carousel-dots></div>
+
+    <!-- The events in focus: a window onto the list that slides one item at a time -->
+    <div class="home-news__stage">
+      <div class="home-news__viewport">
+        <div class="home-news__track">
+          {% for item in news %}
+            {% assign news_type = item.type | default: 'default' %}
+            <div
+              class="home-news__panel home-news__panel--{{ news_type }}{% if forloop.index <= per_page %} is-active{% endif %}"
+              id="home-news-panel-{{ forloop.index }}"
+            >
+              <div class="home-news__kicker">
+                <span class="home-news__badge news-icon news-icon--{{ news_type }}" aria-hidden="true">
+                  {% include news_type_icon.liquid type=item.type %}
+                </span>
+                <span class="home-news__type">
+                  {% case item.type %}
+                    {% when 'life' %}
+                      Life
+                    {% when 'talk' %}
+                      Talk
+                    {% when 'publication' %}
+                      Publication
+                    {% when 'award' %}
+                      Award
+                    {% when 'people' %}
+                      People
+                    {% when 'alert' %}
+                      Notice
+                    {% else %}
+                      News
+                  {% endcase %}
+                </span>
+                <time class="home-news__date" datetime="{{ item.date | date_to_xmlschema }}">{{ item.date | date: '%B %e, %Y' }}</time>
+              </div>
+              <p class="home-news__headline">
+                {% if item.inline %}
+                  {{ item.content | remove: '<p>' | remove: '</p>' | strip | emojify }}
+                {% else %}
+                  <a class="news-title" href="{{ item.url | relative_url }}">{{ item.title }}</a>
+                {% endif %}
+              </p>
+            </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
   </div>
-  <script defer src="{{ '/assets/js/selected-publications-carousel.js' | relative_url | bust_file_cache }}"></script>
+  <script defer src="{{ '/assets/js/home-news.js' | relative_url | bust_file_cache }}"></script>
 {% else %}
-  <div class="about-news-card">
-    <p class="about-news-card__empty">No news so far...</p>
+  <div class="home-news">
+    <p class="home-news__empty">No news so far...</p>
   </div>
 {% endif %}

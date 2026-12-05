@@ -13,9 +13,9 @@ news: true  # includes a list of news items
 latest_posts: false  # includes a list of the newest posts
 selected_papers: true # includes a list of papers marked as "selected={true}"
 selected_papers_display:
-  visible: 3 # papers per slide in the about-page carousel
-  visible_narrow: 2 # papers per slide on phones (< 768px)
-  roll_interval: 9000 # milliseconds between automatic rolls
+  visible: 3 # papers in view in the publications slider
+  visible_narrow: 2 # papers in view on phones (< 768px)
+  roll_interval: 4000 # milliseconds between steps of the publications slider
 social: true  # includes social icons at the bottom of the page
 
 research_themes:
@@ -30,15 +30,6 @@ research_themes:
         label: CoDA
       - key: Yin2021LEADS
         label: LEADS
-  - title: Learning physical dynamics
-    description: Combining physical models with deep networks, and forecasting PDEs continuously across space and time.
-    papers:
-      - key: Yin2021Aphynity
-        label: APHYNITY
-      - key: YinKFRG2022
-        label: DINo
-      - key: serrano2023operator
-        label: CORAL
   - title: Autonomous driving
     description: Motion forecasting, end-to-end planning, and simulation for training and stress-testing driving policies.
     papers:
@@ -50,14 +41,21 @@ research_themes:
         label: PPT
       - key: yin2024regents
         label: ReGentS
+  - title: Learning physical dynamics
+    description: Combining physical models with deep networks, and forecasting PDEs continuously across space and time.
+    papers:
+      - key: Yin2021Aphynity
+        label: APHYNITY
+      - key: YinKFRG2022
+        label: DINo
+      - key: serrano2023operator
+        label: CORAL
 
 announcements:
   enabled: true # includes a list of news items
-  scrollable: true # adds a vertical scroll bar if there are more than 3 news items
-  limit: 9 # first items shown on the about page
-  visible: 3 # number of news items per slide in the about-page rolling card
-  roll_step: 1 # number of news items advanced per automatic roll
-  roll_interval: 7000 # milliseconds between automatic rolls
+  limit: 6 # latest items on the about-page news timeline
+  visible: 2 # news items in focus at a time
+  roll_interval: 4500 # milliseconds between steps of the news window
 
 latest_posts:
   enabled: false
